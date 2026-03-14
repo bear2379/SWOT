@@ -1,0 +1,337 @@
+import React, { useState, useEffect } from 'react';
+import { Trophy, ArrowRight, RefreshCw, Star, Info, LayoutDashboard, ShieldCheck } from 'lucide-react';
+
+const App = () => {
+  const [gameState, setGameState] = useState('menu'); // menu, swot, fiveforces, summary
+  const [currentScenario, setCurrentScenario] = useState(0);
+  const [placedItems, setPlacedItems] = useState({});
+  const [isComplete, setIsComplete] = useState(false);
+  const [draggedItem, setDraggedItem] = useState(null);
+
+  // SWOT 狀況劇資料
+  const swotScenarios = [
+    {
+      title: "狀況劇 1：校門口的雞排店",
+      desc: "一家經營多年的老字號雞排店，正面臨環境改變。",
+      items: [
+        { id: 's1', text: "秘製獨門醃料配方", type: "S" },
+        { id: 'w1', text: "店面裝潢老舊空間小", type: "W" },
+        { id: 'o1', text: "外送平台興起增加通路", type: "O" },
+        { id: 't1', text: "對面開了連鎖大品牌", type: "T" }
+      ],
+      feedback: "太棒了！老店的優勢在於口味，雖然有外部威脅，但透過外送平台可以擴大服務範圍，彌補空間不足的缺點！"
+    },
+    {
+      title: "狀況劇 2：大學生的手作餅乾",
+      desc: "學生在宿舍創業，利用課餘時間製作甜點。",
+      items: [
+        { id: 's2', text: "產品造型獨特受歡迎", type: "S" },
+        { id: 'w2', text: "手工製作導致產量低", type: "W" },
+        { id: 'o2', text: "下週校園創意市集活動", type: "O" },
+        { id: 't2', text: "麵粉與奶油價格大幅上漲", type: "T" }
+      ],
+      feedback: "做得好！雖然產能有限且成本上升，但抓住市集的機會展示獨特造型，能提升品牌溢價！"
+    },
+    {
+      title: "狀況劇 3：兒童英語補習班",
+      desc: "針對科學園區家庭設計的雙語教學中心。",
+      items: [
+        { id: 's3', text: "擁有外師證照教學團隊", type: "S" },
+        { id: 'w3', text: "新品牌在當地知名度低", type: "W" },
+        { id: 'o3', text: "附近高薪雙薪家庭增加", type: "O" },
+        { id: 't3', text: "少子化導致總體學生減少", type: "T" }
+      ],
+      feedback: "非常精確！專業團隊是核心競爭力，雖然整體市場縮小，但鎖定高所得客群的機會非常龐大！"
+    },
+    {
+      title: "狀況劇 4：傳統健身房轉型",
+      desc: "面臨數位運動趨勢挑戰的社區型健身房。",
+      items: [
+        { id: 's4', text: "教練與學員關係極佳", type: "S" },
+        { id: 'w4', text: "運動器材老舊且功能少", type: "W" },
+        { id: 'o4', text: "流行穿戴裝置數據同步", type: "O" },
+        { id: 't4', text: "免費線上健身教學流行", type: "T" }
+      ],
+      feedback: "完全正確！利用教練的人情味作為護城河，結合數位工具，就能抵禦免費線上影片的衝擊！"
+    }
+  ];
+
+  // 五力分析狀況劇資料
+  const fiveForcesScenarios = [
+    {
+      title: "狀況劇 5：珍奶產業生存戰",
+      desc: "分析在一條手搖飲街開設新店的競爭環境。",
+      items: [
+        { id: 'f1', text: "對面飲料店大打 8 折", type: "現有競爭者" },
+        { id: 'f2', text: "大賣場現成冷飲更便宜", type: "替代品" },
+        { id: 'f3', text: "連鎖超商也開始賣珍奶", type: "新進入者" },
+        { id: 'f4', text: "鮮奶供應商調漲批發價", type: "供應商" }
+      ],
+      feedback: "分析得太到位了！飲料產業競爭激烈，供應商與替代品的壓力都不容小覷，生存核心在於產品差異化！"
+    },
+    {
+      title: "狀況劇 6：手機維修小店",
+      desc: "專門更換螢幕與電池的社區工作室。",
+      items: [
+        { id: 'f5', text: "客人要求不修就買新機", type: "購買者" },
+        { id: 'f6', text: "品牌手機螢幕變得極耐摔", type: "替代品" },
+        { id: 'f7', text: "隔壁巷口開了低價連鎖店", type: "現有競爭者" },
+        { id: 'f8', text: "零件只能向原廠高價購買", type: "供應商" }
+      ],
+      feedback: "專業！購買者的議價力與替代技術的成熟是維修業最大的痛點，你需要轉型提供更多服務！"
+    },
+    {
+      title: "狀況劇 7：小農鮮乳品牌",
+      desc: "致力於推廣產地直售的高品質小農牛奶。",
+      items: [
+        { id: 'f9', text: "燕麥奶等植物奶爆紅流行", type: "替代品" },
+        { id: 'f10', text: "大型量販店掌控上架決定權", type: "購買者" },
+        { id: 'f11', text: "進口保久乳低價傾銷", type: "新進入者" },
+        { id: 'f12', text: "牧場飼料全依賴國外進口", type: "供應商" }
+      ],
+      feedback: "這就是小農的現狀！雖然下游（通路商）強勢，但建立忠實客戶群是降低議價壓力的關鍵！"
+    },
+    {
+      title: "狀況劇 8：AI 軟體開發商",
+      desc: "專門開發兒童學習用 AI 機器人的新創公司。",
+      items: [
+        { id: 'f13', text: "大型科技巨頭也開發類似功能", type: "現有競爭者" },
+        { id: 'f14', text: "晶片算力需求掌握在少數廠商", type: "供應商" },
+        { id: 'f15', text: "免費的線上學習網頁資源", type: "替代品" },
+        { id: 'f16', text: "越來越多工程師出來接案競爭", type: "新進入者" }
+      ],
+      feedback: "分析無誤！科技產業變動極快，新進入者與強大的供應商（算力）是你最需要克服的兩道牆！"
+    }
+  ];
+
+  const currentScenarios = gameState === 'swot' ? swotScenarios : fiveForcesScenarios;
+  const scenario = currentScenarios[currentScenario];
+
+  const handleDragStart = (item) => {
+    setDraggedItem(item);
+  };
+
+  const handleDrop = (targetType) => {
+    if (draggedItem && draggedItem.type === targetType) {
+      setPlacedItems(prev => ({ ...prev, [draggedItem.id]: targetType }));
+      setDraggedItem(null);
+    }
+  };
+
+  useEffect(() => {
+    if (scenario && Object.keys(placedItems).length === scenario.items.length) {
+      setIsComplete(true);
+    }
+  }, [placedItems, scenario]);
+
+  const nextStep = () => {
+    if (currentScenario < currentScenarios.length - 1) {
+      setCurrentScenario(prev => prev + 1);
+      setPlacedItems({});
+      setIsComplete(false);
+    } else {
+      if (gameState === 'swot') {
+        setGameState('fiveforces');
+        setCurrentScenario(0);
+        setPlacedItems({});
+        setIsComplete(false);
+      } else {
+        setGameState('summary');
+      }
+    }
+  };
+
+  const resetGame = () => {
+    setGameState('menu');
+    setCurrentScenario(0);
+    setPlacedItems({});
+    setIsComplete(false);
+  };
+
+  if (gameState === 'menu') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-xl p-8 max-w-2xl w-full text-center border-t-8 border-indigo-500">
+          <h1 className="text-4xl font-bold text-slate-800 mb-4">策略分析實戰營</h1>
+          <p className="text-slate-600 mb-8 text-lg">透過 8 個狀況劇，親手完成 SWOT 矩陣與五力分析，成為小小經理人！</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button 
+              onClick={() => setGameState('swot')}
+              className="flex flex-col items-center p-6 bg-indigo-50 hover:bg-indigo-100 rounded-2xl border-2 border-indigo-200 transition-all group"
+            >
+              <LayoutDashboard className="w-12 h-12 text-indigo-500 mb-2 group-hover:scale-110 transition-transform" />
+              <span className="font-bold text-indigo-700">SWOT 矩陣挑戰</span>
+            </button>
+            <button 
+              onClick={() => { setGameState('fiveforces'); setCurrentScenario(0); }}
+              className="flex flex-col items-center p-6 bg-emerald-50 hover:bg-emerald-100 rounded-2xl border-2 border-emerald-200 transition-all group"
+            >
+              <ShieldCheck className="w-12 h-12 text-emerald-500 mb-2 group-hover:scale-110 transition-transform" />
+              <span className="font-bold text-emerald-700">五力分析挑戰</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'summary') {
+    return (
+      <div className="min-h-screen bg-indigo-600 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-10 max-w-lg w-full text-center">
+          <div className="inline-block p-4 bg-yellow-100 rounded-full mb-6">
+            <Trophy className="w-16 h-16 text-yellow-500" />
+          </div>
+          <h2 className="text-3xl font-bold text-slate-800 mb-4">全數通關！</h2>
+          <p className="text-slate-600 mb-8 leading-relaxed">恭喜你！你已經精通了 SWOT 的內外部環境評估，也掌握了五力分析的產業競爭邏輯。現在你已經具備基本的商業頭腦了！</p>
+          <button 
+            onClick={resetGame}
+            className="w-full py-4 bg-indigo-600 text-white rounded-xl font-bold text-lg hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="w-5 h-5" /> 重回首頁
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+      {/* 標題與進度 */}
+      <div className="max-w-6xl mx-auto mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            {gameState === 'swot' ? <LayoutDashboard className="text-indigo-500" /> : <ShieldCheck className="text-emerald-500" />}
+            {gameState === 'swot' ? 'SWOT 矩陣分析' : '五力分析表格'}
+          </h2>
+          <p className="text-slate-500">進度：{currentScenario + 1} / {currentScenarios.length}</p>
+        </div>
+        <div className="flex gap-2">
+          {currentScenarios.map((_, idx) => (
+            <div 
+              key={idx} 
+              className={`h-2 w-8 rounded-full transition-colors ${idx === currentScenario ? (gameState === 'swot' ? 'bg-indigo-500' : 'bg-emerald-500') : (idx < currentScenario ? 'bg-slate-300' : 'bg-slate-200')}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* 狀況描述卡片 */}
+      <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
+        <div className="flex items-start gap-4">
+          <div className={`p-3 rounded-xl hidden md:block ${gameState === 'swot' ? 'bg-indigo-50 text-indigo-600' : 'bg-emerald-50 text-emerald-600'}`}>
+            <Info className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-slate-800 mb-1">{scenario.title}</h3>
+            <p className="text-slate-600 leading-relaxed">{scenario.desc}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        {/* 左側：分析矩陣 */}
+        <div className={`grid grid-cols-2 gap-4 aspect-square max-w-md mx-auto w-full ${gameState === 'fiveforces' ? 'lg:max-w-none lg:aspect-auto lg:grid-cols-1' : ''}`}>
+          {gameState === 'swot' ? (
+            ['S', 'W', 'O', 'T'].map(type => (
+              <div 
+                key={type}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDrop(type)}
+                className={`border-4 border-dashed rounded-2xl p-4 flex flex-col items-center transition-all min-h-[160px]
+                  ${type === 'S' ? 'border-blue-200 bg-blue-50/30' : 
+                    type === 'W' ? 'border-orange-200 bg-orange-50/30' : 
+                    type === 'O' ? 'border-emerald-200 bg-emerald-50/30' : 
+                    'border-rose-200 bg-rose-50/30'}
+                `}
+              >
+                <div className={`font-black text-2xl mb-2 ${
+                    type === 'S' ? 'text-blue-500' : 
+                    type === 'W' ? 'text-orange-500' : 
+                    type === 'O' ? 'text-emerald-500' : 
+                    'text-rose-500'
+                }`}>
+                  {type === 'S' ? '優勢 (S)' : type === 'W' ? '劣勢 (W)' : type === 'O' ? '機會 (O)' : '威脅 (T)'}
+                </div>
+                <div className="w-full space-y-2">
+                  {Object.entries(placedItems).filter(([_, v]) => v === type).map(([id]) => (
+                    <div key={id} className="bg-white shadow-sm border border-slate-200 p-2 rounded-lg text-xs md:text-sm text-center animate-in fade-in zoom-in">
+                      {scenario.items.find(i => i.id === id).text}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          ) : (
+            ['現有競爭者', '新進入者', '供應商', '購買者', '替代品'].map(type => (
+              <div 
+                key={type}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDrop(type)}
+                className="flex items-center gap-4 bg-white border-2 border-dashed border-emerald-200 rounded-xl p-4 min-h-[80px]"
+              >
+                <div className="bg-emerald-100 text-emerald-700 font-bold px-3 py-1 rounded-md whitespace-nowrap text-sm">
+                  {type}
+                </div>
+                <div className="flex-1 flex flex-wrap gap-2">
+                  {Object.entries(placedItems).filter(([_, v]) => v === type).map(([id]) => (
+                    <div key={id} className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full text-sm animate-in slide-in-from-left-2">
+                      {scenario.items.find(i => i.id === id).text}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* 右側：可拖拉標籤 */}
+        <div className="space-y-4">
+          <div className="bg-slate-200/50 p-6 rounded-3xl border-2 border-slate-200">
+            <h4 className="text-slate-700 font-bold mb-4 flex items-center gap-2">
+              <RefreshCw className="w-4 h-4" /> 請將以下標籤拖入正確位置：
+            </h4>
+            <div className="flex flex-wrap gap-3">
+              {scenario.items.filter(item => !placedItems[item.id]).map(item => (
+                <div
+                  key={item.id}
+                  draggable
+                  onDragStart={() => handleDragStart(item)}
+                  className="bg-white border-2 border-slate-300 px-4 py-3 rounded-xl shadow-sm cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:shadow-md transition-all text-slate-700 font-medium"
+                >
+                  {item.text}
+                </div>
+              ))}
+              {Object.keys(placedItems).length === scenario.items.length && (
+                <div className="w-full text-center py-8 text-slate-400 italic">
+                  標籤已全數歸位！
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 完成提示區 */}
+          {isComplete && (
+            <div className="bg-white rounded-3xl p-6 border-2 border-yellow-200 shadow-lg animate-in zoom-in">
+              <div className="flex items-center gap-3 mb-3">
+                <Star className="text-yellow-500 fill-yellow-500" />
+                <h4 className="text-xl font-bold text-slate-800">完成挑戰！</h4>
+              </div>
+              <p className="text-slate-600 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100 italic">
+                「{scenario.feedback}」
+              </p>
+              <button 
+                onClick={nextStep}
+                className={`w-full py-4 rounded-xl font-bold text-white shadow-lg transition-transform hover:scale-[1.02] flex items-center justify-center gap-2 ${gameState === 'swot' ? 'bg-indigo-500' : 'bg-emerald-500'}`}
+              >
+                {currentScenario === currentScenarios.length - 1 ? '進入下一階段' : '下一個狀況劇'} <ArrowRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
